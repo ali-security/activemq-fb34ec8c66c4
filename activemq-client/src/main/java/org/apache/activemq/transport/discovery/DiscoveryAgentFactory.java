@@ -43,13 +43,23 @@ public abstract class DiscoveryAgentFactory {
         if (daf == null) {
             // Try to load if from a META-INF property.
             try {
-                daf = (DiscoveryAgentFactory)DISCOVERY_AGENT_FINDER.newInstance(scheme);
+                daf = (DiscoveryAgentFactory) requireType(DISCOVERY_AGENT_FINDER.newInstance(scheme),
+                        DiscoveryAgentFactory.class);
                 DISCOVERY_AGENT_FACTORYS.put(scheme, daf);
             } catch (Throwable e) {
                 throw IOExceptionSupport.create("DiscoveryAgent scheme NOT recognized: [" + scheme + "]", e);
             }
         }
         return daf;
+    }
+
+    private static Object requireType(Object instance, Class<?> requiredType) throws InstantiationException {
+        // Validate the loaded class is a subclass of the right type
+        if (instance == null || !requiredType.isAssignableFrom(instance.getClass())) {
+            throw new InstantiationException("Class " + (instance == null ? null : instance.getClass())
+                    + " is not assignable to " + requiredType);
+        }
+        return instance;
     }
 
     public static DiscoveryAgent createDiscoveryAgent(URI uri) throws IOException {

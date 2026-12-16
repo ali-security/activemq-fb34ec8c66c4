@@ -179,7 +179,7 @@ public abstract class TransportFactory {
         if (tf == null) {
             // Try to load if from a META-INF property.
             try {
-                tf = (TransportFactory)TRANSPORT_FACTORY_FINDER.newInstance(scheme);
+                tf = (TransportFactory) requireType(TRANSPORT_FACTORY_FINDER.newInstance(scheme), TransportFactory.class);
                 TRANSPORT_FACTORYS.put(scheme, tf);
             } catch (Throwable e) {
                 throw IOExceptionSupport.create("Transport scheme NOT recognized: [" + scheme + "]", e);
@@ -201,12 +201,22 @@ public abstract class TransportFactory {
         }
 
         try {
-            WireFormatFactory wff = (WireFormatFactory)WIREFORMAT_FACTORY_FINDER.newInstance(wireFormat);
+            WireFormatFactory wff = (WireFormatFactory) requireType(WIREFORMAT_FACTORY_FINDER.newInstance(wireFormat),
+                    WireFormatFactory.class);
             IntrospectionSupport.setProperties(wff, options, "wireFormat.");
             return wff;
         } catch (Throwable e) {
             throw IOExceptionSupport.create("Could not create wire format factory for: " + wireFormat + ", reason: " + e, e);
         }
+    }
+
+    private static Object requireType(Object instance, Class<?> requiredType) throws InstantiationException {
+        // Validate the loaded class is a subclass of the right type
+        if (instance == null || !requiredType.isAssignableFrom(instance.getClass())) {
+            throw new InstantiationException("Class " + (instance == null ? null : instance.getClass())
+                    + " is not assignable to " + requiredType);
+        }
+        return instance;
     }
 
     protected String getDefaultWireFormatType() {
